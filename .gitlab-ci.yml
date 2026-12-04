@@ -1,0 +1,32 @@
+stages:
+  - build
+  - deploy
+
+# ── Сборка Docker образа (при каждом коммите) ──
+build:
+  stage: build
+  tags:
+    - final # ← чтобы этот раннер подхватил job
+  image: docker:24.0.7 # образ с Docker CLI
+  services:
+    - docker:24.0.7-dind # Docker-in-Docker для сборки
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+  script:
+    - docker build -t darksoul1985/netology-nginx:$CI_COMMIT_SHORT_SHA .
+    - docker push darksoul1985/netology-nginx:$CI_COMMIT_SHORT_SHA
+
+# ── Деплой в k8s (только при создании тега) ──
+deploy:
+  stage: deploy
+  tags:
+    - final
+  only:
+    - tags # ← срабатывает только на тег (v1.0.0)
+  image: bitnami/kubectl:latest
+  script:
+    - kubectl -n test-app set image deployment/nginx-test-app \
+      nginx-test-app=darksoul1985/netology-nginx:$CI_COMMIT_TAG
