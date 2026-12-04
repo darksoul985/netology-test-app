@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Дипломная работа</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #4a4a4a, #9e9e9e, #616161, #bdbdbd);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 40px 50px;
+            width: 90%;
+            max-width: 650px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+            color: #f0f0f0;
+        }
+
+        .card h1 {
+            font-size: 2.4rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+
+        .card h2 {
+            font-size: 1.3rem;
+            font-weight: 400;
+            opacity: 0.85;
+            margin-bottom: 30px;
+        }
+
+        .hash-box {
+            background: rgba(30, 30, 30, 0.7);
+            border-radius: 12px;
+            padding: 24px 20px;
+            width: 75%;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            word-break: break-all;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.05rem;
+            color: #a0d2ff;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hash-box .label {
+            color: #ccc;
+            margin-right: 8px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Дипломная работа</h1>
+        <h2>Автор: С. Широбоков</h2>
+        <div class="hash-box" id="hashBox">
+            <span class="label">K8s:</span>
+            <span id="hashValue">—</span>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const hashValueEl = document.getElementById('hashValue');
+
+            // 1. Пробуем получить id из query-параметра (?id=...)
+            const params = new URLSearchParams(window.location.search);
+            let podId = params.get('id');
+
+            // 2. Если нет — берём из хэша URL (#...)
+            if (!podId) {
+                const hash = window.location.hash.substring(1); // убираем #
+                if (hash) {
+                    podId = hash;
+                }
+            }
+
+            if (podId) {
+                hashValueEl.textContent = podId;
+            }
+        })();
+    </script>
+</body>
+</html>
