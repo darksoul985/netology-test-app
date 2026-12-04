@@ -1,32 +1,62 @@
 stages:
   - build
+  - tag-build
   - deploy
 
-# ── Сборка Docker образа (при каждом коммите) ──
+variables:
+  YCR_REGISTRY: "cr.yandex/crppor3d3fr98t1bd0nm" # заменить после terraform apply
+
+# ── Каждый коммит в main: сборка + пуш (SHA + latest) ──
 build:
   stage: build
   tags:
-    - final # ← чтобы этот раннер подхватил job
-  image: docker:24.0.7 # образ с Docker CLI
-  services:
-    - docker:24.0.7-dind # Docker-in-Docker для сборки
-  variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: "/certs"
+    - final
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
   before_script:
-    - echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"cr.yandex\":{\"auth\":\"$(echo -n iam:$YC_IAM_TOKEN | base64 -w0)\"}}}" > /kaniko/.docker/config.json
   script:
-    - docker build -t darksoul1985/netology-nginx:$CI_COMMIT_SHORT_SHA .
-    - docker push darksoul1985/netology-nginx:$CI_COMMIT_SHORT_SHA
+    - >-
+      /kaniko/executor
+      --context $CI_PROJECT_DIR
+      --dockerfile $CI_PROJECT_DIR/Dockerfile
+      --destination ${YCR_REGISTRY}/netology-nginx:$CI_COMMIT_SHORT_SHA
+      --destination ${YCR_REGISTRY}/netology-nginx:latest
+  only:
+    - main
 
-# ── Деплой в k8s (только при создании тега) ──
+# ── При создании тега: сборка + пуш с меткой тега ──
+tag-build:
+  stage: tag-build
+  tags:
+    - final
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  before_script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"cr.yandex\":{\"auth\":\"$(echo -n iam:$YC_IAM_TOKEN | base64 -w0)\"}}}" > /kaniko/.docker/config.json
+  script:
+    - >-
+      /kaniko/executor
+      --context $CI_PROJECT_DIR
+      --dockerfile $CI_PROJECT_DIR/Dockerfile
+      --destination ${YCR_REGISTRY}/netology-nginx:$CI_COMMIT_TAG
+  only:
+    - tags
+
+# ── При создании тега: деплой в k8s ──
 deploy:
   stage: deploy
   tags:
     - final
-  only:
-    - tags # ← срабатывает только на тег (v1.0.0)
-  image: bitnami/kubectl:latest
+  image:
+    name: bitnami/kubectl:latest
+    entrypoint: [""]
   script:
-    - kubectl -n test-app set image deployment/nginx-test-app \
-      nginx-test-app=darksoul1985/netology-nginx:$CI_COMMIT_TAG
+    - echo "$KUBECONFIG" | base64 -d > /tmp/kubeconfig
+    - kubectl --kubeconfig=/tmp/kubeconfig -n test-app set image deployment/nginx-test-app nginx-test-app=${YCR_REGISTRY}/netology-nginx:$CI_COMMIT_TAG
+  only:
+    - tags
