@@ -1,3 +1,3 @@
-# The test app is finish work's of DevOps cours
+# A test application for the final project in the DevOps course.
 
 author: S.Shirobokov
